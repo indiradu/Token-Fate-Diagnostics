@@ -402,3 +402,5 @@ Words: WORD LOCK = which blanks are written per call; REPRESENTATION CACHE = whi
 **Added 2026-11-25.** The hand-off note now covers the rest of the sweep plan: Dream-v0-Instruct-7B with the model-agnostic word locks (d2Cache code, 522 questions; no arm loses answers against B0), Learn2PD and the d2Cache decoders on LLaDA-1.5, the two section-3 checks (d2Cache vs engine Conf-0.9; our Learn2PD gives the official code's tokens on 5 of 5 prompts), the per-cell fastest-arm-without-loss table, and answers to the plan's open points.
 
 **Added 2026-11-26.** The hand-off note also has the LLaDA-8B-fitted word locks run unchanged on Dream-7B (C-0.9, Lctx-0.8, Lctx-six, Lctx-F3, Learn2PD; our Dream loop, checked against d2Cache). They lose answers on code only: every Lctx rule on HumanEval, Lctx-0.8 and six on KodCode. C-0.9 matches d2Cache's Conf-0.9.
+
+**Added 2026-11-28.** Partial long-sequence results (LLaDA-8B, 1024 answer tokens; adds WINO and PC-Sampler from the d2Cache code) are in the hand-off note and `share_lctx_f3_20261122/long_1024/`. Runs are still in progress.

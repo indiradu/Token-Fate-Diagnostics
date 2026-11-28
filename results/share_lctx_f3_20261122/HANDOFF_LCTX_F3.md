@@ -276,3 +276,40 @@ Across all three models (12 cells per lock), the cells without a detectable loss
 - Lctx-six: 7/12
 - Lctx-F2: 5/8
 - TraceLock: 7/8
+
+## Long sequences: LLaDA-8B at 1024 answer tokens (added 2026-11-28, PARTIAL, runs in progress)
+
+Same setting as the sweep (dense, no cache, no early stop, block 32, temperature 0, same prompts and scorer). Only the answer length doubles: 1024 tokens on HumanEval, MATH and KodCode, 512 on GSM8K. Every lock is the one fitted at 512 tokens, unchanged.
+
+Arms:
+- **Our engine:** B0 (paper decoder, 1024 calls), D:C-0.9, D:TraceLock (block-shaped), D:Lctx-0.8, D:Lctx-F3 and D:Learn2PD.
+- **d2Cache's code:** d2c:Conf-0.9, d2c:KLASS, d2c:EB-Sampler, and two decoders new to this sweep, using the repo configs:
+  - **d2c:WINO** (wide-in 0.7, narrow-out 0.9).
+  - **d2c:PC-Sampler** (debiasing, clip 10, one word per call). It runs on HumanEval and GSM8K only, because at about 300 s per 1024-token question all four sets would have added about 37 GPU-hours.
+
+d2Cache's code costs about 2x our engine per call at this length (297 vs 157 ms; 1.45x at 512). So compare its rows by calls and words per call, or with each other.
+
+The full partial tables are in `long_1024/results_partial_20261128.md`, made by `long_1024/analyze_long.py`. The job files and the d2Cache runner are in the same folder. Cluster folders: `results/wordlock_sweep_20261127_long` and `results/wordlock_sweep_20261127_long_d2c`.
+
+**Finished on 2026-11-28:**
+- Engine: all of HumanEval, and 33 of 108 MATH questions.
+- d2Cache: all of MATH, KodCode and GSM8K, and 104 of 164 HumanEval questions.
+- PC-Sampler: 124 of 164 HumanEval questions.
+
+HumanEval, engine arms, all 164 questions:
+
+| Arm | Net vs B0 at 1024 | Speed vs B0 | Words per call | Same arm at 512 |
+|---|---|---|---|---|
+| D:Lctx-0.8 | −4 [−14, +6] | 18.83x | 18.53 | −1 [−9, +6], 12.52x |
+| D:Lctx-F3 | +2 [−7, +11] | 18.64x | 18.40 | +1 [−6, +8], 12.12x |
+| D:Learn2PD | −2 [−9, +5] | 17.74x | 17.36 | −5 [−12, +1], 11.37x |
+| D:C-0.9 | −1 [−5, +3] | 15.39x | 15.09 | −1 [−5, +2], 9.55x |
+| D:TraceLock | −8 [−18, +2] | 12.17x | 12.17 | −11 [−21, −1] *, 7.14x |
+
+So far:
+- No lock loses HumanEval answers detectably at 1024 tokens, and all of them write about 1.5x more words per call than at 512.
+- On the first 33 MATH questions, TraceLock loses 5 (detectable); that is too few questions to judge.
+- WINO matches Conf-0.9 on MATH with slightly fewer calls. It is −6 [−14, +2] on KodCode and −10 [−21, +1] on GSM8K vs Conf-0.9, neither yet detectable.
+- EB-Sampler is +4 [+1, +8] vs Conf-0.9 on KodCode, at 2x its calls.
+
+The note will be updated when the runs finish.
