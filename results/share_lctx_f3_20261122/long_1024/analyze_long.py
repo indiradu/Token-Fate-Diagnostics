@@ -53,11 +53,11 @@ def f(c):
     return f"{c['net']:+d} [{c['lo']:+.0f}, {c['hi']:+.0f}]" + (" *" if c["sig"] else "")
 
 
-L = ["# Long sequences: LLaDA-8B at 1024 answer tokens (GSM8K-held 512), PARTIAL", "",
+L = ["# Long sequences: LLaDA-8B at 1024 answer tokens (GSM8K-held 512)", "",
      "Same setting as the 512-token sweep (dense, no cache, no early stop, block 32, temperature 0, same prompts and scorer); only the answer length doubles. Every lock is the one fitted at "
      "512 tokens, unchanged. B0 = the paper decoder, one word per call (1024 calls; 512 on GSM8K). d2c rows run in d2Cache's code, which costs about 2x our engine per call at this length "
      "(1.45x at 512), so their speed vs B0 reads low: compare them by calls and words per call, or against d2c:Conf-0.9. PC-Sampler runs on HumanEval and GSM8K only.",
-     "Rows use the questions that the arm and its reference both have so far (n). Net = paired change in correct answers; * = 95% interval excludes 0. "
+     "Rows use the questions that the arm and its reference both have (n). Net = paired change in correct answers; * = 95% interval excludes 0. "
      "Last column = the same arm vs B0 at half the length (512; GSM8K 256) on the same questions, from the earlier sweep.", ""]
 for s, sn in SETS:
     rows = []

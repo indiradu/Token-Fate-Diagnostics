@@ -277,39 +277,46 @@ Across all three models (12 cells per lock), the cells without a detectable loss
 - Lctx-F2: 5/8
 - TraceLock: 7/8
 
-## Long sequences: LLaDA-8B at 1024 answer tokens (added 2026-11-28, PARTIAL, runs in progress)
+## Long sequences: LLaDA-8B at 1024 answer tokens (added 2026-11-28, complete 2026-11-29)
 
-Same setting as the sweep (dense, no cache, no early stop, block 32, temperature 0, same prompts and scorer). Only the answer length doubles: 1024 tokens on HumanEval, MATH and KodCode, 512 on GSM8K. Every lock is the one fitted at 512 tokens, unchanged.
+Same setting as the sweep (dense, no cache, no early stop, block 32, temperature 0, same prompts and scorer). Only the answer length doubles: 1024 tokens on HumanEval (164), MATH (108) and KodCode (150), 512 on GSM8K (100). Every lock is the one fitted at 512 tokens, unchanged.
 
 Arms:
-- **Our engine:** B0 (paper decoder, 1024 calls), D:C-0.9, D:TraceLock (block-shaped), D:Lctx-0.8, D:Lctx-F3 and D:Learn2PD.
+- **Our engine:** B0 (paper decoder, one word per call), D:C-0.9, D:TraceLock (block-shaped), D:Lctx-0.8, D:Lctx-F3 and D:Learn2PD.
 - **d2Cache's code:** d2c:Conf-0.9, d2c:KLASS, d2c:EB-Sampler, and two decoders new to this sweep, using the repo configs:
   - **d2c:WINO** (wide-in 0.7, narrow-out 0.9).
   - **d2c:PC-Sampler** (debiasing, clip 10, one word per call). It runs on HumanEval and GSM8K only, because at about 300 s per 1024-token question all four sets would have added about 37 GPU-hours.
 
 d2Cache's code costs about 2x our engine per call at this length (297 vs 157 ms; 1.45x at 512). So compare its rows by calls and words per call, or with each other.
 
-The full partial tables are in `long_1024/results_partial_20261128.md`, made by `long_1024/analyze_long.py`. The job files and the d2Cache runner are in the same folder. Cluster folders: `results/wordlock_sweep_20261127_long` and `results/wordlock_sweep_20261127_long_d2c`.
+The full tables are in `long_1024/results_long.md`, made by `long_1024/analyze_long.py`. The GSM8K check below is `long_1024/gsm_placeholder.py`. The job files and the d2Cache runner are in the same folder. Cluster folders: `results/wordlock_sweep_20261127_long` and `results/wordlock_sweep_20261127_long_d2c`. Every arm has every question once; no records are unscored.
 
-**Finished on 2026-11-28:**
-- Engine: all of HumanEval, and 33 of 108 MATH questions.
-- d2Cache: all of MATH, KodCode and GSM8K, and 104 of 164 HumanEval questions.
-- PC-Sampler: 124 of 164 HumanEval questions.
+Engine arms, net change in correct answers vs B0 [95% CI], speed vs B0 in brackets. * = interval excludes 0.
 
-HumanEval, engine arms, all 164 questions:
-
-| Arm | Net vs B0 at 1024 | Speed vs B0 | Words per call | Same arm at 512 |
+| Arm | HumanEval (1024) | MATH (1024) | KodCode (1024) | GSM8K (512) |
 |---|---|---|---|---|
-| D:Lctx-0.8 | −4 [−14, +6] | 18.83x | 18.53 | −1 [−9, +6], 12.52x |
-| D:Lctx-F3 | +2 [−7, +11] | 18.64x | 18.40 | +1 [−6, +8], 12.12x |
-| D:Learn2PD | −2 [−9, +5] | 17.74x | 17.36 | −5 [−12, +1], 11.37x |
-| D:C-0.9 | −1 [−5, +3] | 15.39x | 15.09 | −1 [−5, +2], 9.55x |
-| D:TraceLock | −8 [−18, +2] | 12.17x | 12.17 | −11 [−21, −1] *, 7.14x |
+| D:Lctx-F3 | +2 [−7, +11] (18.6x) | −3 [−11, +4] (6.3x) | −5 [−13, +4] (14.5x) | −20 [−31, −8] * (6.9x) |
+| D:Lctx-0.8 | −4 [−14, +6] (18.8x) | +2 [−6, +10] (6.5x) | −10 [−18, −2] * (14.5x) | −17 [−28, −5] * (6.7x) |
+| D:Learn2PD | −2 [−9, +5] (17.7x) | −2 [−8, +4] (5.8x) | −2 [−10, +5] (13.3x) | −3 [−10, +4] (6.0x) |
+| D:C-0.9 | −1 [−5, +3] (15.4x) | +1 [−3, +5] (4.7x) | +0 [−3, +3] (11.7x) | −7 [−12, −3] * (4.8x) |
+| D:TraceLock | −8 [−18, +2] (12.2x) | −5 [−13, +2] (4.0x) | −8 [−16, −1] * (9.6x) | −10 [−21, +1] (4.3x) |
 
-So far:
-- No lock loses HumanEval answers detectably at 1024 tokens, and all of them write about 1.5x more words per call than at 512.
-- On the first 33 MATH questions, TraceLock loses 5 (detectable); that is too few questions to judge.
-- WINO matches Conf-0.9 on MATH with slightly fewer calls. It is −6 [−14, +2] on KodCode and −10 [−21, +1] on GSM8K vs Conf-0.9, neither yet detectable.
-- EB-Sampler is +4 [+1, +8] vs Conf-0.9 on KodCode, at 2x its calls.
+At half the length (512; GSM8K 256), on the same questions, the speeds were about 2/3 of these. The only detectable losses then were TraceLock on HumanEval (−11) and Lctx-0.8 on KodCode (−10).
 
-The note will be updated when the runs finish.
+Findings:
+- **HumanEval and MATH:** no arm loses answers detectably, and every lock writes about 1.5x more words per call than at 512. TraceLock's HumanEval loss shrinks from −11 (detectable) to −8.
+- **KodCode:** same as at 512. Lctx-0.8 loses 10 and TraceLock 8 (both detectable). F3 is at −5, and C-0.9 and Learn2PD hold.
+- **GSM8K at 512 tokens:** the tree locks break: F3 loses 20 and Lctx-0.8 17. C-0.9 loses 7 (detectable). Learn2PD holds at −3. At 256 tokens all of them held.
+- **Why GSM8K breaks:** most lost answers end with the prompt's template copied literally, `#### <answer>`, instead of the number, so the strict scorer finds no answer.
+  - That covers 24 of F3's 29 lost questions, 22 of Lctx-0.8's 27, all 7 of C-0.9's, and 7 of Learn2PD's 8.
+  - In 16 of F3's 24 and 14 of Lctx-0.8's 22, the right number is the last one written before the template. So the reasoning was right and only the final line is wrong.
+  - B0's answers also contain the template string (40 of 100 at 512, 23 at 256).
+  - A likely cause, not yet tested: with more empty length, the locks commit the template words early, in parallel, before the number is settled.
+- **Baselines (d2Cache code):**
+  - Nothing beats Conf-0.9 detectably except EB-Sampler on KodCode (+4 [+1, +8], at 3.3x its calls).
+  - WINO saves a few calls on MATH and GSM8K, but loses 6 on KodCode and 10 on GSM8K vs Conf-0.9 (not detectable), and 12 vs B0 on KodCode (detectable).
+  - KLASS and EB-Sampler match Conf-0.9 at 1.6–3.3x its calls.
+  - PC-Sampler is within noise of B0 (−5 HumanEval, −3 GSM8K) but writes one word per call, so it is no faster than B0.
+- **Same rule, two codebases:** our C-0.9 and d2Cache's Conf-0.9 run the same rule but differ on GSM8K (−7 detectable vs −1) and on KodCode (+0 vs −6 detectable). That is bf16 numerics moving single answers.
+
+Open points: test whether forbidding early commits on the last line, or a lenient answer extractor, removes the GSM8K loss; and check whether GSM8K at 512 also breaks the locks on LLaDA-1.5 and Dream.
