@@ -1,0 +1,15 @@
+128 he164 0 1 d2c:Conf-0.9,d2c:KLASS,d2c:EB-Sampler,d2c:WINO
+128 math108 0 1 d2c:Conf-0.9,d2c:KLASS,d2c:EB-Sampler,d2c:WINO
+128 kod_held 0 1 d2c:Conf-0.9,d2c:KLASS,d2c:EB-Sampler,d2c:WINO
+128 gsm_held 0 1 d2c:Conf-0.9,d2c:KLASS,d2c:EB-Sampler,d2c:WINO
+256 he164 0 2 d2c:Conf-0.9,d2c:KLASS,d2c:EB-Sampler,d2c:WINO
+256 he164 1 2 d2c:Conf-0.9,d2c:KLASS,d2c:EB-Sampler,d2c:WINO
+256 math108 0 1 d2c:Conf-0.9,d2c:KLASS,d2c:EB-Sampler,d2c:WINO
+256 kod_held 0 2 d2c:Conf-0.9,d2c:KLASS,d2c:EB-Sampler,d2c:WINO
+256 kod_held 1 2 d2c:Conf-0.9,d2c:KLASS,d2c:EB-Sampler,d2c:WINO
+256 gsm_held 0 1 d2c:WINO
+512 he164 0 1 d2c:WINO
+512 math108 0 1 d2c:WINO
+512 kod_held 0 1 d2c:WINO
+1024 gsm_held 0 2 d2c:Conf-0.9,d2c:KLASS,d2c:EB-Sampler,d2c:WINO
+1024 gsm_held 1 2 d2c:Conf-0.9,d2c:KLASS,d2c:EB-Sampler,d2c:WINO

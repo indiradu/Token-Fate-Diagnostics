@@ -320,3 +320,63 @@ Findings:
 - **Same rule, two codebases:** our C-0.9 and d2Cache's Conf-0.9 run the same rule but differ on GSM8K (−7 detectable vs −1) and on KodCode (+0 vs −6 detectable). That is bf16 numerics moving single answers.
 
 Open points: test whether forbidding early commits on the last line, or a lenient answer extractor, removes the GSM8K loss; and check whether GSM8K at 512 also breaks the locks on LLaDA-1.5 and Dream.
+
+## Length grid: LLaDA-8B at 128, 256, 512 and 1024 answer tokens (added 2026-12-01)
+
+Same setting and arms as the long sweep (dense, no cache, no early stop, block 32, temperature 0), without PC-Sampler. Only the answer length changes. Every lock is the one fitted at 512 tokens, unchanged. Each cell compares an arm with B0 at the same length.
+
+New runs filled the gaps in the earlier sweeps:
+- every arm at 128 and 256 tokens;
+- GSM8K at 1024;
+- WINO at 512 on HumanEval, MATH and KodCode, and at 256 on GSM8K.
+
+The rest comes from the 512 sweep and the long sweep. Every cell has all its questions, with no duplicates and no unscored records.
+
+Files are in `length_grid/`:
+- The full tables are in `length_grid/results_lengths.md`, made by `length_grid/analyze_lengths.py`.
+- The GSM8K template counts are from `length_grid/gsm_template_rate.py`.
+- `slurm_len.sbatch` and `slurm_len_d2c.sbatch` are the job files.
+- `tasks_engine.txt` and `tasks_d2c.txt` list one `GEN SET SHARD NSHARDS [ARMS]` line per array task.
+
+Cluster folders: `results/wordlock_sweep_20261130_lengths` and `results/wordlock_sweep_20261130_lengths_d2c`. Their runners are the long-sweep runners with two changes: the fixed-length assert is removed, and the record names carry the length (`g{GEN}_…`).
+
+B0 correct, by length:
+
+| Set | 128 | 256 | 512 | 1024 |
+|---|---|---|---|---|
+| HumanEval (164) | 55 (34%) | 59 (36%) | 68 (41%) | 69 (42%) |
+| MATH-108 | 22 (20%) | 31 (29%) | 30 (28%) | 32 (30%) |
+| KodCode-held (150) | 56 (37%) | 63 (42%) | 60 (40%) | 59 (39%) |
+| GSM8K-held (100) | 59 | 52 | 62 | 33 |
+
+Detectable changes vs B0 (95% interval excludes 0). Every other cell is within noise:
+
+| Set | 128 | 256 | 512 | 1024 |
+|---|---|---|---|---|
+| HumanEval | Lctx-F3 −13, Learn2PD −6 | d2c Conf-0.9 +7, KLASS +8, EB +7 | TraceLock −11 | none |
+| MATH | none | none | none | none |
+| KodCode | none | WINO −10 | Lctx-0.8 −10, WINO −13, KLASS −5 | Lctx-0.8 −10, TraceLock −8, WINO −12, d2c Conf-0.9 −6 |
+| GSM8K | TraceLock −10 | none | Lctx-F3 −20, Lctx-0.8 −17, C-0.9 −7 | TraceLock +17 |
+
+Findings:
+- **The 128-token cap cuts answers.** B0 is lowest at 128 on HumanEval and MATH. On HumanEval two locks lose there, possibly because there is little room to fix an early wrong commit (not tested).
+- **KodCode losses grow with length.** C-0.9, Learn2PD and EB-Sampler hold at every length.
+- **GSM8K above 256 measures template copying.** The share of answers that contain the literal `#### <answer>` grows with length for every arm, B0 included:
+
+  | Arm | 128 | 256 | 512 | 1024 |
+  |---|---|---|---|---|
+  | B0 | 7 | 23 | 40 | 73 |
+  | Lctx-F3 | 11 | 25 | 53 | 76 |
+  | Lctx-0.8 | 12 | 27 | 61 | 79 |
+  | TraceLock | 11 | 22 | 35 | 49 |
+  | WINO | 11 | 28 | 62 | 78 |
+
+  - At 512, the locks copy the template more often than B0 does, which explains their losses.
+  - At 1024, B0 copies it in 73 of 100 answers. B0's accuracy falls to 33%, and the 512 losses disappear.
+  - TraceLock copies it least, which explains its +17.
+  - All 36 questions B0 gets right at 512 and wrong at 1024 end with the template.
+  - So GSM8K compares the methods only at 128 and 256.
+- **Speed-up vs B0 grows with length.** For example, Lctx-F3 on HumanEval is 6.1x faster at 128, 8.7x at 256, 12.1x at 512 and 18.6x at 1024.
+- **Steadiest arms:** C-0.9 and Learn2PD. Outside GSM8K, C-0.9 never loses, and Learn2PD loses only on HumanEval at 128.
+
+Open point: the long-sweep open point now also holds at every length. A lenient answer extractor, or a ban on early commits to the last line, should be tested before GSM8K is read beyond 256 tokens.
