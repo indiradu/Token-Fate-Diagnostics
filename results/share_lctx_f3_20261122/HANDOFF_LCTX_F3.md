@@ -26,6 +26,8 @@ Our sweep already covers those 75 questions (dense, no cache, no early stop; pai
 
 **4. Held-out sets.** KodCode-held + GSM8K-held results are in "Held-out results" below. There Lctx-F3 vs your Lctx-0.8 is +2 [−11, +15]: the +7 on HumanEval + our MATH-108 does not carry over.
 
+**5. How the training traces were decoded (corrected 2026-12-09).** An earlier version of this note said the traces came from C-0.8 decoding. That was wrong. The G1 traces are LLaDA-8B-Instruct decoding **one word per call** (`lock="topk", topk=1`), 512 tokens, blocks of 32, no first-EOS truncation, under the P4 cache (S32 plus a partial refresh of the later-block blank rows every 4th call from layer 11). Every call logs every eligible blank, and the label is y = (proposed token == final token). C-0.8 appears only in the λ rule: λ is the lowest score whose pooled precision on the threshold rows matches C-0.8's (0.99514). Recording script: `results/lctx_features2_20261111/orchestration/collect_traces.py` (geometry `G1`, settings in `collect_cfg` of its `common.py`). The F3 inputs of groups h–k are computed from those traces by `results/lctx_features3_20261115/orchestration/features3_lib.py`.
+
 ## Contents
 
 | Path | What it is | sha256 |
@@ -56,7 +58,7 @@ cfg = C.cached_cfg("Lctx-F3", ctx, token_info=token_info, **FIXED["P4"])     # o
 
 ## Your conditions
 
-- **Settings fixed on tune questions only.** The rule was fitted on 60 MATH-500 level-5 questions, and λ was set on 20 others. λ is the lowest score whose pooled precision on those threshold rows matches C-0.8's (0.99514). Learner: 200 rounds, learning rate 0.1, seed 23. The traces come from LLaDA-8B-Instruct with C-0.8 decoding (our G1 traces). None of the 80 is in our MATH-108 or in HumanEval-164, but 33 are in your MATH-108's level-5 half (see Corrections, 1). KodCode and GSM8K are different datasets. The input set (six plus groups h, i, k, j) was chosen by a pre-registered rule: the largest admitted share on the threshold rows (`results/lctx_features3_20261115/PREREGISTERED.md`).
+- **Settings fixed on tune questions only.** The rule was fitted on 60 MATH-500 level-5 questions, and λ was set on 20 others. λ is the lowest score whose pooled precision on those threshold rows matches C-0.8's (0.99514). Learner: 200 rounds, learning rate 0.1, seed 23. The traces come from LLaDA-8B-Instruct decoding one word per call (our G1 traces; see Corrections, 5); C-0.8 enters only as λ's precision target. None of the 80 is in our MATH-108 or in HumanEval-164, but 33 are in your MATH-108's level-5 half (see Corrections, 1). KodCode and GSM8K are different datasets. The input set (six plus groups h, i, k, j) was chosen by a pre-registered rule: the largest admitted share on the threshold rows (`results/lctx_features3_20261115/PREREGISTERED.md`).
 - **At least one blank per call.** If no blank passes λ, the engine writes the most confident one (`fallback_calls` counts these).
 - **Blocks of 32.** Yes: `shape="block"` with `block_length=32`, as in `cached_cfg`.
 
