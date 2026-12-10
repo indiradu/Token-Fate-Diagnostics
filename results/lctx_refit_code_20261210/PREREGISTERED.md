@@ -92,4 +92,25 @@ These are computed on the threshold rows, for all rows, for math and for code:
 
 ## Amendments
 
-(none)
+### Amendment 1 (2026-12-10, before any trace is recorded): the excluded list is built from the collaborator's manifests
+
+**What changed.**
+- `message_excluded_ids.txt` did not reach us.
+- The collaborator described it as "all of HumanEval, our KodCode, GSM8K and MATH questions". The manifests they pushed to `share/collab-checkpoints` (commit `05133f6`) hold exactly those sets.
+- The excluded list is therefore `inputs/excluded_ids_proxy.txt`: every example ID in those manifests.
+  - 1,472 IDs: 308 MATH (math_l5, math_l14, math_tune200), 800 KodCode (held400, tune400), 164 HumanEval, 200 GSM8K.
+  - The manifests are copied unchanged into `inputs/collab_manifests/`.
+- `build_split.py` now excludes by ID **and by question text** against these manifests.
+  - Text matching matters for math_tune200, whose questions come from the MATH train split under IDs of the form `math-train-<n>`; it keeps the MATH train replacements clear of them.
+- IDs that appear in the collaborator's manifests count as resolved.
+- Nothing else in this file changes.
+
+**The resulting split** (`manifests/split.json`, sha256 `9a3b132e…`; `manifests/new_questions.jsonl`, sha256 `5f74d239…`):
+- **Math:** 33 of Lctx-F3's 80 questions are in math_l5 and are replaced (24 fit, 9 threshold); 47 are kept with their existing traces. 4 MATH train candidates were skipped because their text is in math_tune200.
+- **Code:** 60 fit + 20 threshold KodCode train questions; 1 candidate was skipped as excluded.
+
+**When the real list arrives.**
+1. `build_split.py` is rerun with the union of the real list and the proxy.
+2. If the split is unchanged, nothing else happens.
+3. If any chosen question is on the real list, the same pre-registered procedure replaces it: the next eligible question in the fixed order, in the same role. The replacement is recorded in a short top-up, and the fit is redone before delivery.
+4. Either outcome is reported with the rule.

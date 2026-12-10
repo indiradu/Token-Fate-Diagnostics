@@ -8,7 +8,8 @@ split; exit code 1 (nothing written) if any check fails.
   Filters (a candidate is skipped at the first that applies; counts recorded):
         excluded_id            its id (task_id with each character outside [A-Za-z0-9_.-] -> "_", the collaborator's form) is on the excluded list
         excluded_sibling       the same KodCode problem in its other variant (id without the trailing _I / _C) is on the list
-        teammate_manifest      its id, sibling or normalised question text is in any manifest under results/wordlock_sweep_*/manifests (the collaborator's test sets on this account)
+        teammate_manifest      its id, sibling or normalised question text is in any of the collaborator's manifests: inputs/collab_manifests/ (their branch share/collab-checkpoints,
+                               05133f6: MATH-500 l5/l1-4, MATH train tune200, KodCode held400/tune400, HumanEval, GSM8K) and results/wordlock_sweep_*/manifests on this account
         humaneval_*            the repository's HumanEval near-duplicate check (paper_manifests.HumanEvalDecontaminator: prompt, docstring, solution AST, tests, 5-gram Jaccard >= 0.55)
         math500_text           (math) its normalised problem text equals a MATH-500 problem
         no_tests / no_answer   (code) missing test, entry point or solution;  (math) no \\boxed{} answer in the solution
@@ -110,25 +111,28 @@ def main() -> int:
     kod = read_arrow(KOD_ARROW)
     kod_ids = [norm_id(t) for t in kod.column("task_id").to_pylist()]
     kod_set = set(kod_ids)
-    tm_paths = sorted(glob.glob(str(ROOT / "results/wordlock_sweep_*/manifests/*.jsonl")))
+    tm_paths = sorted(glob.glob(str(OUT / "inputs/collab_manifests/*.jsonl"))) + sorted(glob.glob(str(ROOT / "results/wordlock_sweep_*/manifests/*.jsonl")))
     tm = [r for p in tm_paths for r in rows(p)]
     tm_ids = {norm_id(r["example_id"]) for r in tm}
     tm_sib = {sibling(i) for i in tm_ids}
     tm_text = {norm_text(r["question"]) for r in tm}
     gsm_ids = {norm_id(r["example_id"]) for r in tm if r["dataset"] == "gsm8k"}
+    tm_dataset = {norm_id(r["example_id"]): r["dataset"] for r in tm}
     resolved = {}
     for x in excl:
         if x in alias:
             resolved[x] = "math500" if alias[x].startswith("math500") else "humaneval"
         elif x in kod_set:
             resolved[x] = "kodcode"
+        elif x in tm_dataset:                                    # any id in the collaborator's own manifests (e.g. their MATH-train ids math-train-<n>); excluded by id and text
+            resolved[x] = tm_dataset[x]
         elif x in gsm_ids or re.fullmatch(r"(gsm8k|GSM8K)[-_:].*", x):
             resolved[x] = "gsm8k"
     unmatched = sorted(excl - set(resolved))
     if unmatched:
         print(f"[build_split] STOP: {len(unmatched)} excluded entries match no known id, e.g. {unmatched[:8]}; extend the aliases before building", flush=True)
         return 1
-    excl_math = {alias[x] for x, k in resolved.items() if k == "math500"}
+    excl_math = {alias[x] for x in resolved if x in alias and alias[x].startswith("math500")}      # MATH-500 questions on the list (in our canonical id form)
 
     # ---- math ----
     split2 = json.loads((F2 / "manifests/split.json").read_text())
